@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manipulación del DOM con JavaScript</title>
+    <style>
+        /* === ESTILOS GLOBALES (DARK MODE POR DEFECTO) === */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #121212;
+            color: #cccccc;
+            margin: 0;
+            padding: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .slideshow-container { position: relative; width: 90%; max-width: 960px; }
+        
+        .slide {
+            display: none;
+            background-color: #1e1e1e;
+            border: 1px solid #333;
+            height: 540px; padding: 40px 60px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            flex-direction: column; justify-content: center; position: relative;
+            box-sizing: border-box;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .fade { animation-name: fade; animation-duration: 0.5s; }
+        @keyframes fade { from {opacity: .4} to {opacity: 1} }
+
+        .prev, .next {
+            cursor: pointer; position: absolute; top: 50%; transform: translateY(-50%);
+            width: 50px; height: 50px; background-color: #333; color: #f1f1f1;
+            border-radius: 50%; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            display: flex; justify-content: center; align-items: center;
+            font-weight: bold; font-size: 24px; transition: all 0.3s ease;
+            user-select: none; z-index: 10;
+        }
+        .prev:hover, .next:hover { background-color: #555; }
+        .prev { left: -70px; }
+        .next { right: -70px; }
+
+        .slide h1 { font-size: 3.5em; text-align: center; border-bottom: 4px solid #3498db; padding-bottom: 20px; color: #3498db; }
+        .slide h2 { font-size: 2.8em; margin: 0 0 30px; text-align: center; color: #3498db; }
+        .single-content p { font-size: 1.3em; color: #cccccc; text-align: center; margin-bottom: 20px;}
+        pre { width: 90%; max-width: 700px; margin: 0 auto; background-color: #2b2b2b; color: #f1f1f1; padding: 15px; border-radius: 5px; font-size: 1.1em; white-space: pre-wrap; border: 1px solid #444; text-align: left; }
+        .footer { position: absolute; bottom: 20px; right: 40px; font-size: 1em; color: #888; }
+
+        .subtitle { color: #e0e0e0; font-size: 2em; font-weight: bold; margin: 0 0 30px; text-align: center; }
+        
+        /* === ESTILOS DEL SWITCH DE TEMA === */
+        .theme-switch-wrapper { position: fixed; top: 15px; right: 15px; z-index: 100; }
+        #theme-switch {
+            cursor: pointer; padding: 8px 12px; border-radius: 20px;
+            border: 1px solid #555; background-color: #333; color: #f1f1f1;
+            font-size: 0.9em; transition: all 0.3s ease;
+        }
+        #theme-switch:hover { background-color: #555; }
+
+        /* === ESTILOS DEL LIGHT MODE === */
+        body.light-mode { background-color: #f0f0f0; color: #333; }
+        body.light-mode .slide { background-color: #fff; border-color: #ccc; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        body.light-mode .slide h1 { color: #005A9C; border-color: #3498db; }
+        body.light-mode .slide h2 { color: #005A9C; }
+        body.light-mode .subtitle { color: #333; }
+        body.light-mode .single-content p { color: #444; }
+        body.light-mode pre { background-color: #e3e8e8; border-color: transparent; color: #1e1e1e; }
+        body.light-mode .prev, body.light-mode .next { background-color: #cccccc; color: #333; }
+        body.light-mode .prev:hover, body.light-mode .next:hover { background-color: #aaaaaa; }
+        body.light-mode #theme-switch { background-color: #fff; color: #333; border-color: #ccc; }
+        body.light-mode #theme-switch:hover { background-color: #eee; }
+
+        /* === MEDIA QUERIES === */
+        @media screen and (max-width: 768px) {
+            body { padding: 15px; }
+            .slideshow-container { width: 100%; padding-bottom: 75px; }
+            .slide { height: auto; min-height: 75vh; padding: 20px 25px; }
+            .prev, .next { top: auto; bottom: 15px; width: 45px; height: 45px; }
+            .prev { left: 50%; transform: translateX(-110%); }
+            .next { left: 50%; transform: translateX(10%); right: auto; }
+            .slide h1 { font-size: 2.2em; }
+            .slide h2 { font-size: 1.8em; }
+            .single-content p { font-size: 1.1em; }
+            pre { font-size: 0.9em; }
+            .footer { font-size: 0.8em; right: 25px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="theme-switch-wrapper">
+        <button id="theme-switch">Light Mode</button>
+    </div>
+
+    <div class="slideshow-container">
+        
+        <!-- =============================================================== -->
+        <!-- INICIO DEL CONTENIDO DE LAS DIAPOSITIVAS -->
+        <!-- =============================================================== -->
+
+        <div class="slide fade">
+            <h1>Cheat Sheet de JavaScript</h1>
+            <div class="subtitle">El DOM</div>
+            <div class="footer">1 / 28</div>
+        </div>
+
+        <div class="slide fade">
+            <h2>¿Qué es el DOM?</h2>
+            <div class="single-content">
+                <p>El <b>D</b>ocument <b>O</b>bject <b>M</b>odel (Modelo de Objetos del Documento) es una representación estructurada de tu documento HTML. El navegador crea un "árbol" de objetos a partir del HTML, y JavaScript puede interactuar con este árbol.</p>
+                <pre><code><!-- Cada etiqueta HTML se convierte en un "nodo" en el árbol del DOM -->
+&lt;body&gt;
+  &lt;h1&gt;Título&lt;/h1&gt;
+  &lt;p&gt;Un párrafo.&lt;/p&gt;
+&lt;/body&gt;</code></pre>
+            </div>
+            <div class="footer">2 / 28</div>
+        </div>
+
+        <div class="slide fade">
+            <h2>El Objeto `document`</h2>
+            <div class="single-content">
+                <p>Es el punto de entrada a todo el DOM. A través del objeto global `document`, podemos acceder y manipular cualquier parte de la página.</p>
+                <pre><code>// El objeto 'document' representa toda la página.
+console.log(document);
+
+// A partir de él, podemos empezar a buscar elementos.
+document.body.style.backgroundColor = 'lightblue';</code></pre>
+            </div>
+            <div class="footer">3 / 28</div>
+        </div>
+        
+        <div class="slide fade">
+            <h2>1. Seleccionar Elementos</h2>
+            <div class="single-content">
+                <p>El primer paso siempre es "capturar" los elementos del DOM con los que queremos trabajar. Hay métodos clásicos y modernos para hacerlo.</p>
+                <pre><code>// 1. Encontrar el elemento que quieres cambiar.
+// 2. Guardarlo en una variable.
+// 3. Modificarlo.</code></pre>
+            </div>
+            <div class="footer">4 / 28</div>
+        </div>
+
+        <div class="slide fade">
+            <h2>Seleccionar por ID</h2>
+            <div class="single-content">
+                <p>`document.getElementById()` es la forma más rápida y específica de seleccionar un único elemento, ya que los IDs deben ser únicos en la página.</p>
+                <pre><code>&lt;!-- En tu HTML --&gt;
+&lt;h1 id="main-title"&gt;Mi Página&lt;/h1&gt;
+
+// En tu JavaScript
+const titulo = document.getElementById('main-title');
+console.log(titulo); // Muestra el elemento H1</code></pre>
+            </div>
+            <div class="footer">5 / 28</div>
+        </div>
+        
+        <div class="slide fade">
+            <h2>Seleccionar por Clase</h2>
+            <div class="single-content">
+                <p>`document.getElementsByClassName()` devuelve una <b>colección HTML</b> (similar a un array) de todos los elementos que comparten una clase.</p>
+                <pre><code>&lt;p class="item-list"&gt;Item 1&lt;/p&gt;
+&lt;p class="item-list"&gt;Item 2&lt;/p&gt;
+
+// En JavaScript
+const items = document.getElementsByClassName('item-list');
+// items es una HTMLCollection, no un array. ¡Cuidado!
+for (let i = 0; i < items.length; i++) {
+  console.log(items[i]);
+}</code></pre>
+            </div>
+            <div class="footer">6 / 28</div>
+        </div>
+        
+        <div class="slide fade">
+            <h2>Seleccionar por Etiqueta</h2>
+            <div class="single-content">
+                <p>Similar al anterior, `document.getElementsByTagName()` devuelve una <b>colección HTML</b> de todos los elementos con una etiqueta específica.</p>
+                <pre><code>&lt;li&gt;Primer punto&lt;/li&gt;
+&lt;li&gt;Segundo punto&lt;/li&gt;
+
+// En JavaScript
+const listItems = document.getElementsByTagName('li');
+console.log(listItems.length); // 2</code></pre>
+            </div>
+            <div class="footer">7 / 28</div>
+        </div>
+
+        <div class="slide fade">
+            <h2>El Método Moderno: `querySelector`</h2>
+            <div class="single-content">
+                <p>`document.querySelector()` es el método moderno y más versátil. Utiliza selectores de CSS para encontrar el <b>primer</b> elemento que coincida.</p>
+                <pre><code>// Seleccionar por ID
+const titulo = document.querySelector('#main-title');
+
+// Seleccionar el primer elemento con una clase
+const primerItem = document.querySelector('.item-list');
+
+// Seleccionar por etiqueta
+const header = document.querySelector('header');</code></pre>
+            </div>
+            <div class="footer">8 / 28</div>
+        </div>
+        
+        <div class="slide fade">
+            <h2>El Método Moderno: `querySelectorAll`</h2>
+            <div class="single-content">
+                <p>`document.querySelectorAll()` es similar, pero devuelve una <b>NodeList</b> (también parecida a un array) con <b>todos</b> los elementos que coinciden con el selector CSS.</p>
+                <pre><code>const todosLosItems = document.querySelectorAll('.item-list');
+
+// NodeList sí tiene el método forEach, a diferencia de HTMLCollection
+todosLosItems.forEach(item => {
+  console.log(item);
+});</code></pre>
+            </div>
+            <div class="footer">9 / 28</div>
+        </div>
+
+        <div class="slide fade">
+            <h2>2. Manipular Contenido</h2>
+            <div class="single-content">
+                <p>Una vez que tenemos un elemento, podemos cambiar lo que muestra por dentro.</p>
+                <pre><code>const parrafo = document.querySelector('#mi-parrafo');
+
+// ¿Qué podemos cambiar de este párrafo?
+// Su texto, su HTML interno, sus estilos...</code></pre>
+            </div>
+            <div class="footer">10 / 28</div>
+        </div>
+
+        <div class="slide fade">
+            <h2>`textContent` vs `innerHTML`</h2>
+            <div class="single-content">
+                <p><b>`textContent`</b>: Obtiene o establece solo el contenido de texto. Ignora el HTML. Es más seguro y rápido.<br><br><b>`innerHTML`</b>: Obtiene o establece el contenido HTML completo, incluyendo etiquetas. Poderoso pero puede ser un riesgo de seguridad (XSS).</p>
+                <pre><code>const caja = document.querySelector('#info');
+
+// Seguro y recomendado para solo texto
+caja.textContent = "Este es un texto &lt;b&gt;importante&lt;/b&gt;.";
+// Resultado: Este es un texto &lt;b&gt;importante&lt;/b&gt;.
+
+// Interpreta el HTML
+caja.innerHTML = "Este es un texto &lt;b&gt;importante&lt;/b&gt;.";
+// Resultado: Este es un texto <b>importante</b>.</code></pre>
+            </div>
+            <div class="footer">11 / 28</div>
+        </div>
+
+        <div class="slide fade">
+            <h2>3. Manipular Atributos</h2>
+            <div class="single-content">
+                <p>Podemos leer, cambiar o eliminar atributos de un elemento, como `href` en un enlace, `src` en una imagen, o `id` y `class`.</p>
+                <pre><code>const link = document.querySelector('a');
+
+// Obtener un atributo
+console.log(link.getAttribute('href')); // "https://google.com"
+
+// Establecer un atributo
+link.setAttribute('href', 'https://www.bing.com');
+
+// También se puede acceder a propiedades directamente
+link.id = 'nuevo-id';</code></pre>
+            </div>
+            <div class="footer">12 / 28</div>
+        </div>
+
+        <div class="slide fade">
+            <h2>4. Manipular Estilos (CSS)</h2>
+            <div class="single-content">
+                <p>Podemos cambiar los estilos CSS de un elemento directamente desde JavaScript a través de la propiedad `style`.</p>
+                <pre><code>const titulo = document.querySelector('#main-title');
+
+titulo.style.color = 'white';
+titulo.style.backgroundColor = 'blue'; // Las propiedades se usan en camelCase
+titulo.style.fontSize = '3rem';
+titulo.style.padding = '10px';</code></pre>
+            </div>
+            <div class="footer">13 / 28</div>
+        </div>
+
+        <div class="slide fade">
+            <h2>La Mejor Práctica: `classList`</h2>
+            <div class="single-content">
+                <p>Manipular estilos directamente en JS no es ideal. Es mejor tener clases predefinidas en tu CSS y usar JavaScript para añadirlas o quitarlas con `classList`.</p>
+                <pre><code>/* En tu CSS */
+.activo {
+  border: 2px solid green;
+  transform: scale(1.1);
+}
+
+// En tu JavaScript
+const boton = document.querySelector('#mi-boton');
+boton.classList.add('activo');    // Añade la clase
+boton.classList.remove('oculto'); // Quita otra clase
+boton.classList.toggle('dark');   // La añade si no está, la quita si está</code></pre>
+            </div>
+            <div class="footer">14 / 28</div>
+        </div>
+        
+        <div class="slide fade">
+            <h2>5. Crear Elementos</h2>
+            <div class="single-content">
+                <p>Podemos crear nuevos elementos HTML desde cero y añadirlos al DOM de forma dinámica.</p>
+                <pre><code>// 1. Crear el elemento en memoria
+const nuevoParrafo = document.createElement('p');
+
+// 2. Añadirle contenido
+nuevoParrafo.textContent = "Este es un párrafo creado con JS.";
+
+// 3. Añadirle clases o atributos
+nuevoParrafo.classList.add('dinamico');
+
+// El elemento existe, pero aún no está en la página.</code></pre>
+            </div>
+            <div class="footer">15 / 28</div>
+        </div>
+        
+        <div class="slide fade">
+            <h2>6. Añadir Elementos al DOM</h2>
+            <div class="single-content">
+                <p>Una vez creado un elemento, debemos insertarlo en la página. El método más común es `appendChild()`, que lo añade al final de un elemento padre.</p>
+                <pre><code>// (Continuación del slide anterior)
+
+// 1. Seleccionar el elemento padre donde lo queremos meter
+const contenedor = document.querySelector('#container');
+
+// 2. Añadir el nuevo elemento como hijo
+contenedor.appendChild(nuevoParrafo);</code></pre>
+            </div>
+            <div class="footer">16 / 28</div>
+        </div>
+        
+        <div class="slide fade">
+            <h2>Métodos Modernos para Insertar</h2>
+            <div class="single-content">
+                <p>Hay métodos más nuevos e intuitivos para añadir elementos, como `append`, `prepend`, `before`, y `after`.</p>
+                <pre><code>const padre = document.querySelector('#padre');
+const hijo = document.createElement('div');
+
+padre.append(hijo);     // Añade 'hijo' al final de 'padre'
+padre.prepend(hijo);    // Añade 'hijo' al principio de 'padre'
+
+const hermano = document.querySelector('#hermano');
+hermano.before(hijo);   // Inserta 'hijo' antes de 'hermano'
+hermano.after(hijo);    // Inserta 'hijo' después de 'hermano'</code></pre>
+            </div>
+            <div class="footer">17 / 28</div>
+        </div>
+
+        <div class="slide fade">
+            <h2>7. Eliminar Elementos</h2>
+            <div class="single-content">
+                <p>Eliminar elementos es muy sencillo. La forma antigua requería ir al padre, pero la moderna es mucho más directa.</p>
+                <pre><code>const elementoAEliminar = document.querySelector('#obsoleto');
+
+// Forma moderna y recomendada
+elementoAEliminar.remove();
+
+// Forma antigua
+if (elementoAEliminar.parentNode) {
+  elementoAEliminar.parentNode.removeChild(elementoAEliminar);
+}</code></pre>
+            </div>
+            <div class="footer">18 / 28</div>
+        </div>
+        
+        <div class="slide fade">
+            <h2>8. Gestión de Eventos</h2>
+            <div class="single-content">
+                <p>La verdadera interactividad viene de responder a las acciones del usuario, como clics, movimientos del ratón, o pulsaciones de teclas. A esto se le llama "Eventos".</p>
+                <pre><code>// Flujo básico de un evento:
+// 1. Seleccionar el elemento que recibirá la acción.
+// 2. Añadir un "escuchador de eventos" (event listener).
+// 3. Definir una función (callback) que se ejecutará
+//    cuando ocurra el evento.</code></pre>
+            </div>
+            <div class="footer">19 / 28</div>
+        </div>
+        
+        <div class="slide fade">
+            <h2>`addEventListener`</h2>
+            <div class="single-content">
+                <p>Es el método estándar y más potente para registrar un evento. Acepta el tipo de evento y la función a ejecutar.</p>
+                <pre><code>const boton = document.querySelector('#mi-boton');
+
+function mostrarAlerta() {
+  alert('¡Hiciste clic!');
+}
+
+// "Cuando alguien haga 'click' en 'boton', ejecuta 'mostrarAlerta'"
+boton.addEventListener('click', mostrarAlerta);</code></pre>
+            </div>
+            <div class="footer">20 / 28</div>
+        </div>
+        
+        <div class="slide fade">
+            <h2>Eventos Comunes</h2>
+            <div class="single-content">
+                <p>Hay muchísimos tipos de eventos que puedes escuchar.</p>
+                <pre><code>// Eventos de Ratón
+'click', 'dblclick'
+'mouseover', 'mouseout' // Entrar / salir del elemento
+
+// Eventos de Teclado
+'keydown', 'keyup'
+
+// Eventos de Formulario
+'submit', 'input', 'change'
+
+// Eventos de Ventana
+'load', 'resize', 'scroll'</code></pre>
+            </div>
+            <div class="footer">21 / 28</div>
+        </div>
+
+        <div class="slide fade">
+            <h2>El Objeto `event`</h2>
+            <div class="single-content">
+                <p>Cuando se dispara un evento, la función que lo maneja recibe automáticamente un objeto con información sobre ese evento.</p>
+                <pre><code>const parrafo = document.querySelector('p');
+
+parrafo.addEventListener('click', function(event) {
+  // event.target es el elemento exacto donde se hizo clic
+  console.log(event.target);
+
+  // event.preventDefault() puede cancelar la acción por defecto
+  // (ej: no seguir un enlace al hacer clic)
+});</code></pre>
+            </div>
+            <div class="footer">22 / 28</div>
+        </div>
+        
+        <div class="slide fade">
+            <h2>9. Navegación por el DOM</h2>
+            <div class="single-content">
+                <p>A veces, una vez que tenemos un elemento, queremos movernos a sus parientes: su padre, sus hijos o sus hermanos.</p>
+                <pre><code>&lt;div id="abuelo"&gt;
+  &lt;div id="padre"&gt;
+    &lt;span id="hijo1"&gt;&lt;/span&gt;
+    &lt;span id="hijo2"&gt;&lt;/span&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+            </div>
+            <div class="footer">23 / 28</div>
+        </div>
+        
+        <div class="slide fade">
+            <h2>Navegando hacia Arriba</h2>
+            <div class="single-content">
+                <p>Usamos `.parentElement` para subir un nivel en el árbol del DOM.</p>
+                <pre><code>const hijo1 = document.querySelector('#hijo1');
+
+// Moverse al padre
+const padre = hijo1.parentElement; // El div #padre
+console.log(padre.id); // "padre"
+
+// Moverse al abuelo
+const abuelo = padre.parentElement; // El div #abuelo
+console.log(abuelo.id); // "abuelo"</code></pre>
+            </div>
+            <div class="footer">24 / 28</div>
+        </div>
+        
+        <div class="slide fade">
+            <h2>Navegando hacia Abajo</h2>
+            <div class="single-content">
+                <p>`.children` nos da una colección HTML de los hijos directos. `.firstElementChild` y `.lastElementChild` son atajos útiles.</p>
+                <pre><code>const padre = document.querySelector('#padre');
+
+// Obtener todos los hijos
+const todosLosHijos = padre.children; // HTMLCollection de los dos &lt;span&gt;
+
+// Obtener el primer hijo
+const primerHijo = padre.firstElementChild; // El span #hijo1
+
+// Obtener el último hijo
+const ultimoHijo = padre.lastElementChild; // El span #hijo2</code></pre>
+            </div>
+            <div class="footer">25 / 28</div>
+        </div>
+        
+        <div class="slide fade">
+            <h2>Navegando hacia los Lados</h2>
+            <div class="single-content">
+                <p>`.nextElementSibling` y `.previousElementSibling` nos permiten movernos entre elementos del mismo nivel (hermanos).</p>
+                <pre><code>const hijo1 = document.querySelector('#hijo1');
+const hijo2 = document.querySelector('#hijo2');
+
+// Moverse al siguiente hermano
+const hermanoSiguiente = hijo1.nextElementSibling;
+console.log(hermanoSiguiente.id); // "hijo2"
+
+// Moverse al hermano anterior
+const hermanoAnterior = hijo2.previousElementSibling;
+console.log(hermanoAnterior.id); // "hijo1"</code></pre>
+            </div>
+            <div class="footer">26 / 28</div>
+        </div>
+
+        <div class="slide fade">
+            <h2>Uniendo Todo</h2>
+            <div class="single-content">
+                <p>El poder real viene de combinar estas técnicas para crear aplicaciones web dinámicas y complejas, como una lista de tareas.</p>
+                <pre><code>// 1. Escuchar el evento 'submit' de un formulario.
+// 2. Prevenir la recarga de la página con event.preventDefault().
+// 3. Obtener el valor de un input.
+// 4. Crear un nuevo elemento &lt;li&gt; con ese valor.
+// 5. Añadir el &lt;li&gt; a una lista &lt;ul&gt; en el DOM.
+// 6. Limpiar el input.</code></pre>
+            </div>
+            <div class="footer">27 / 28</div>
+        </div>
+        
+        <div class="slide fade">
+            <h2>Conclusión</h2>
+            <div class="single-content">
+                <p>¡Felicidades! Has recorrido los conceptos clave de la manipulación del DOM. Aunque los frameworks modernos (React, Vue) abstraen mucho de esto, entender cómo funciona por debajo es esencial para ser un gran desarrollador.</p>
+                <pre><code>// El DOM es tu lienzo.
+// JavaScript es tu pincel.
+// ¡Ahora sal y crea algo increíble!</code></pre>
+            </div>
+            <div class="footer">28 / 28</div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- FIN DEL CONTENIDO DE LAS DIAPOSITIVAS -->
+        <!-- =============================================================== -->
+
+        <a class="prev" onclick="plusSlides(-1)">&#10094;</a>
+        <a class="next" onclick="plusSlides(1)">&#10095;</a>
+    </div>
+
+    <!-- Lógica de JavaScript -->
+    <script>
+        // --- Lógica de la presentación ---
+        let slideIndex = 1;
+        showSlides(slideIndex);
+
+        function plusSlides(n) {
+            showSlides(slideIndex += n);
+        }
+
+        function showSlides(n) {
+            let i;
+            let slides = document.getElementsByClassName("slide");
+            if (n > slides.length) { slideIndex = 1 } 
+            if (n < 1) { slideIndex = slides.length }
+            
+            for (i = 0; i < slides.length; i++) {
+                slides[i].style.display = "none";
+            }
+            
+            slides[slideIndex - 1].style.display = "flex";
+        }
+
+        // --- Lógica del cambio de tema (Light/Dark Mode) ---
+        const themeSwitch = document.getElementById('theme-switch');
+        const body = document.body;
+
+        function applyTheme(theme) {
+            if (theme === 'light') {
+                body.classList.add('light-mode');
+                themeSwitch.textContent = 'Dark Mode';
+            } else {
+                body.classList.remove('light-mode');
+                themeSwitch.textContent = 'Light Mode';
+            }
+        }
+
+        themeSwitch.addEventListener('click', () => {
+            let currentTheme = body.classList.contains('light-mode') ? 'light' : 'dark';
+            let newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            
+            applyTheme(newTheme);
+            localStorage.setItem('theme', newTheme);
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedTheme = localStorage.getItem('theme') || 'dark'; // Dark mode por defecto
+            applyTheme(savedTheme);
+        });
+
+        // --- Lógica para navegar con flechas del teclado ---
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'ArrowLeft') {
+                plusSlides(-1);
+            } else if (event.key === 'ArrowRight') {
+                plusSlides(1);
+            }
+        });
+    </script>
+
+</body>
+</html>
